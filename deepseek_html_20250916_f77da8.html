@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Nano через прокси</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f7f9;
+            color: #333;
+        }
+        .container {
+            background-color: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #1a73e8;
+            text-align: center;
+        }
+        .input-area {
+            margin-bottom: 20px;
+        }
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            resize: vertical;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+            display: block;
+            margin: 15px 0;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #0d62c9;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .output-area {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background-color: #f9f9f9;
+            min-height: 100px;
+        }
+        .loader {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .loader-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #1a73e8;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .error {
+            color: #d93025;
+            padding: 10px;
+            background-color: #fce8e6;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: none;
+        }
+        .info {
+            background-color: #e8f0fe;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Gemini Nano через прокси</h1>
+        
+        <div class="info">
+            <p>Этот интерфейс позволяет отправлять запросы к Gemini Nano через сервер с VPN. Просто введите ваш запрос ниже и нажмите "Отправить".</p>
+        </div>
+        
+        <div class="input-area">
+            <textarea id="prompt-input" placeholder="Введите ваш запрос здесь..."></textarea>
+            <button id="submit-btn">Отправить запрос</button>
+        </div>
+        
+        <div class="loader" id="loader">
+            <div class="loader-spinner"></div>
+            <p>Обработка запроса...</p>
+        </div>
+        
+        <div class="error" id="error-message"></div>
+        
+        <div class="output-area">
+            <h3>Ответ:</h3>
+            <div id="response-output"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const promptInput = document.getElementById('prompt-input');
+            const submitBtn = document.getElementById('submit-btn');
+            const responseOutput = document.getElementById('response-output');
+            const loader = document.getElementById('loader');
+            const errorMessage = document.getElementById('error-message');
+            
+            // Фокус на текстовое поле при загрузке
+            promptInput.focus();
+            
+            submitBtn.addEventListener('click', async function() {
+                const prompt = promptInput.value.trim();
+                
+                if (!prompt) {
+                    showError('Пожалуйста, введите запрос');
+                    return;
+                }
+                
+                // Очистка предыдущих результатов
+                responseOutput.innerHTML = '';
+                hideError();
+                
+                // Показать индикатор загрузки
+                loader.style.display = 'block';
+                submitBtn.disabled = true;
+                
+                try {
+                    // Отправка запроса на ваш сервер (замените URL на ваш)
+                    const response = await fetch('https://your-server.herokuapp.com/generate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ prompt: prompt })
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`Ошибка сервера: ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+                    
+                    // Отображение ответа
+                    responseOutput.innerHTML = formatResponse(data.response);
+                } catch (error) {
+                    console.error('Ошибка:', error);
+                    showError(`Произошла ошибка: ${error.message}`);
+                } finally {
+                    // Скрыть индикатор загрузки
+                    loader.style.display = 'none';
+                    submitBtn.disabled = false;
+                }
+            });
+            
+            function formatResponse(text) {
+                // Простой форматирование текста
+                return text.split('\n').map(paragraph => {
+                    return paragraph ? `<p>${paragraph}</p>` : '';
+                }).join('');
+            }
+            
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorMessage.style.display = 'block';
+            }
+            
+            function hideError() {
+                errorMessage.style.display = 'none';
+            }
+            
+            // Разрешить отправку запроса по нажатию Ctrl+Enter
+            promptInput.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    submitBtn.click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
